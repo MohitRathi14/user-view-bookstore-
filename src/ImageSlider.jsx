@@ -1,8 +1,8 @@
 import Carousel from 'react-bootstrap/Carousel';
-import slide1 from './assets/slide1.webp'
-import slide2 from './assets/slide2.webp'
-import slide3 from './assets/slide3.webp'
-import slide4 from './assets/slide4.webp'
+import slide1 from './assets/slide1.svg'
+import slide2 from './assets/slide2.svg'
+import slide3 from './assets/slide3.svg'
+import slide4 from './assets/slide4.svg'
 function UncontrolledExample() {
     return (
         <Carousel>
