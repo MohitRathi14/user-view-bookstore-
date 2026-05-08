@@ -1,91 +1,222 @@
-import { useParams } from "react-router-dom"
-import axios from "axios"
-import { useEffect, useState } from "react"
-import { Container, Row, Col, Form, Button } from "react-bootstrap";
+import { useParams } from "react-router-dom";
+import axios from "axios";
+import { useEffect, useState } from "react";
+import { ShoppingCart, CreditCard } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 const apiUrl = import.meta.env.VITE_API_URL;
+
 function BookDetail() {
-    const params = useParams()
-    let [book, setBook] = useState(null)
-    let [pinCode, setPinCode] = useState('')
-    let [result, setResult] = useState({})
-    let [showMessage, setShowMesssage] = useState(false)
-    let id = params.id
-    useEffect(() => {
-        axios({
-
-            url: apiUrl + '/user/book/' + id,
-            method: 'get'
-        }).then((result) => {
-            setBook(result.data.data)
-        }).catch((err) => {
-            alert(err)
-        })
-    }, [params])
-    if (!book) {
-        return <div>Loading...</div>
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const params = useParams();
+  const [book, setBook] = useState(null);
+  const [pinCode, setPinCode] = useState("");
+  const [result, setResult] = useState({});
+  const [showMessage, setShowMesssage] = useState(false);
+  const id = params.id;
+  function loadUser() {
+    const raw = localStorage.getItem("userData");
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        setUser(parsed);
+        return parsed;
+      } catch (e) {
+        return null;
+      }
     }
-    function checkPinCode() {
-        if (pinCode.length != 6) {
-            alert("Please Enter the Correct PinCode")
+    return null;
+  }
+  function AddToCart(currentUser = user) {
+    if (!currentUser) {
+      alert('No user available to add to cart');
+      return;
+    }
+
+    axios({
+      url: apiUrl + "/user/add/to/cart",
+      method: "post",
+      headers: {
+        Authorization: `Bearer ${currentUser.token}`,
+      },
+      data: {
+        bookId: id,
+        quantity: 1,
+      },
+    })
+      .then((res) => {
+        if (res.data.success) {
+          alert("Book added to cart successfully");
+          navigate("/cart");
         } else {
-            axios({
-                url: apiUrl + '/check/pincode/' + pinCode,
-                method: 'get'
-            }).then((result) => {
-                if (result.data.success) {
-                    setResult(result.data.data)
-                    setShowMesssage(true)
-                }
-            }).catch((err) => {
-                alert(err)
-            })
+          alert("Failed to add book to cart");
         }
+      })
+      .catch((err) => alert(err));
+  }
+
+
+  useEffect(() => {
+    axios({ url: apiUrl + "/user/book/" + id, method: "get" })
+      .then((result) => setBook(result.data.data))
+      .catch((err) => alert(err));
+  }, [params]);
+
+  // ensure user state is hydrated on mount so we can check login status when clicking
+  useEffect(() => {
+    loadUser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!book) return <div className="p-8 text-center text-gray-600">Loading...</div>;
+
+  function checkPinCode() {
+    if (pinCode.length !== 6) {
+      alert("Please Enter the Correct PinCode");
+    } else {
+      axios({ url: apiUrl + "/check/pincode/" + pinCode, method: "get" })
+        .then((res) => {
+          if (res.data.success) {
+            setResult(res.data.data);
+            setShowMesssage(true);
+          }
+        })
+        .catch((err) => alert(err));
     }
-    return (
-        <Container fluid>
-            <Row className="mt-3">
-                <Col lg={4}>
-                    <img src={book.image} width="400px" height="450px"></img>
-                    <button className="mt-2 btn btn-warning w-25">BUY NOW</button>
-                    <button className=" ms-3 mt-2 btn btn-warning w-50">ADD TO CART</button>
-                </Col>
-                <Col lg={8}>
-                    <h6 style={{ color: 'gray' }}>{book.bookTitle} <span>( {book.binding} , {book.authorName})</span></h6>
-                    <h6 style={{ color: 'gray' }} >{book.shortDescription}</h6>
-                    <div style={{ width: '50px', backgroundColor: 'seaGreen', borderRadius: '5px', color: 'white', paddingLeft: '10px' }}>{3.4}</div>
+  }
 
+  return (
+    <div className="max-w-6xl mx-auto bg-white p-8 rounded-2xl shadow-lg mt-8 border border-gray-100 hover:shadow-2xl transition-all duration-300">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* Image & Buttons */}
+        <div className="md:col-span-1 flex flex-col items-center">
+          <img
+            src={book.image}
+            alt={book.bookTitle}
+            className="w-full rounded-2xl shadow-md hover:shadow-lg transition-transform hover:scale-105 duration-300"
+          />
+          <div className="mt-6 flex gap-4 w-full">
+            <button className="flex-1 bg-linear-to-r from-blue-500 to-indigo-600 text-white py-2.5 rounded-full shadow-md hover:opacity-90 flex items-center justify-center gap-2 transition-all "
+            style={{borderRadius:"1.3rem"}}
+            >
+              <CreditCard size={18} />
+              BUY NOW
+            </button>
+            <button
+              className="flex-1 bg-linear-to-r from-amber-400 to-orange-500 text-black py-2.5 rounded-full shadow-md hover:opacity-90 flex items-center justify-center gap-2 transition-all"
+              style={{ borderRadius: "1.3rem" }}
+              onClick={() => {
+                // prefer current user state; if not present try to hydrate from localStorage
+                const currentUser = user || loadUser();
+                if (!currentUser) {
+                  alert("Please login to add to cart");
+                  navigate('/login');
+                  return;
+                }
+                AddToCart(currentUser);
+              }}
+            >
+              <ShoppingCart size={18} />
+              ADD TO CART
+            </button>
+          </div>
+        </div>
 
-                    {book && book.DiscountDetail.length === 0 && <span style={{ fontWeight: 'bold' }}>&#x20b9; {book.originalPrice} </span>}
-                    {book && book.DiscountDetail.length > 0 && book.DiscountDetail[0].discountType === 'fixed' && <div><span className="fs-1">&#x20b9; {book.DiscountDetail[0].finalPrice}</span><span className="ms-3 text-xl"><s>&#x20b9;{book.originalPrice}</s></span><span className="ms-3 bg-success px-2 text-white">&#x20b9; {book.DiscountDetail[0].discountValue} off</span></div>}
-                    {book && book.DiscountDetail.length > 0 && book.DiscountDetail[0].discountType === 'percentage' && <div><span className="fs-1">&#x20b9; {book.DiscountDetail[0].finalPrice}</span><span className="ms-3"><s>&#x20b9;{book.originalPrice}</s></span><span className="ms-3 bg-success px-2 text-white"> {book.DiscountDetail[0].discountValue} % off</span></div>}
-                    <h6 style={{ color: 'gray', }}>{book.shortDescription}</h6>
-                    <h6 style={{ color: 'gray', textAlign: 'justify' }}>{book.longDescription}</h6>
-                    <h6 style={{ color: 'gray' }}>Language: {book.language}</h6>
-                    <h6 style={{ color: 'gray' }}>Binding: {book.binding}</h6>
-                    <h6 style={{ color: 'gray' }} >Replaceable: {book.isisReplaceable ? 'YES' : 'NO'}</h6>
-                    <h6 style={{ color: 'gray' }}>Category: {book.genre}</h6>
-                    <h6 style={{ color: 'gray' }}>ISBN No: {book.isbn}</h6>
-                    <h6 style={{ color: 'gray' }}>Edition: {book.edition}</h6>
-                    <h6 style={{ color: 'gray' }}>Pages: {book.pages}</h6>
-                    <h6 style={{ color: 'gray' }}>Published: {book.publishYear}</h6>
-                    <h6 style={{ color: 'gray' }}>Height: {book.height} cm</h6>
-                    <h6 style={{ color: 'gray' }}>Width: {book.width} cm</h6>
-                    <h5>Check Availablity:
-                        <Row>
-                            <Col>
-                                <Form.Group className="mb-3 mt-2 ">
-                                    <Form.Control className="w-50 d-inline" style={{ border: '1px solid gray' }} type="Text" placeholder="Enter PinCode" onChange={(e) => setPinCode(e.target.value)} />
-                                    <Button className="ms-3" variant="danger" onClick={checkPinCode}>Check</Button>
-                                    <p>{showMessage && result.isAvailable && <span className="text-success">Yes, Book Available in  + {result.city + " "}  {result.deliveryTime}</span>} </p>
-                                    <p>{showMessage && !result.isAvailable && <span className="text-danger">Book Not Available hare</span>} </p>
-                                </Form.Group>
+        {/* Book Details */}
+        <div className="md:col-span-2">
+          <h2 className="text-3xl font-bold text-gray-800 tracking-tight">{book.bookTitle}</h2>
+          <p className="text-sm text-gray-500 mt-1">
+            {book.binding} · {book.authorName}
+          </p>
+          <p className="mt-4 text-gray-700 leading-relaxed">{book.shortDescription}</p>
 
-                            </Col>
-                        </Row>
-                    </h5>
-                </Col>
-            </Row>
-        </Container>
-    )
+          {/* Price Section */}
+          <div className="mt-6">
+            {book.DiscountDetail.length === 0 && (
+              <div className="text-2xl font-semibold text-gray-800">
+                ₹ {book.originalPrice}
+              </div>
+            )}
+            {book.DiscountDetail.length > 0 && (
+              <div>
+                <div className="text-3xl font-bold text-green-700">
+                  ₹ {book.DiscountDetail[0].finalPrice}
+                </div>
+                <div className="text-sm text-gray-400 line-through">
+                  ₹ {book.originalPrice}
+                </div>
+                <div className="inline-block bg-green-600 text-white text-xs px-2 py-1 rounded-full mt-2">
+                  {book.DiscountDetail[0].discountType === "percentage"
+                    ? `${book.DiscountDetail[0].discountValue}% off`
+                    : `₹${book.DiscountDetail[0].discountValue} off`}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Long Description */}
+          <div className="mt-6 text-gray-700 leading-relaxed bg-gray-50 p-4 rounded-xl border border-gray-100">
+            {book.longDescription}
+          </div>
+
+          {/* Meta Info */}
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div className="text-gray-600">
+              <span className="font-medium text-gray-800">Language:</span> {book.language}
+            </div>
+            <div className="text-gray-600">
+              <span className="font-medium text-gray-800">Binding:</span> {book.binding}
+            </div>
+            <div className="text-gray-600">
+              <span className="font-medium text-gray-800">Replaceable:</span>{" "}
+              {book.isisReplaceable ? "YES" : "NO"}
+            </div>
+            <div className="text-gray-600">
+              <span className="font-medium text-gray-800">Category:</span> {book.genre}
+            </div>
+            <div className="text-gray-600">
+              <span className="font-medium text-gray-800">ISBN No:</span> {book.isbn}
+            </div>
+            <div className="text-gray-600">
+              <span className="font-medium text-gray-800">Edition:</span> {book.edition}
+            </div>
+          </div>
+
+          {/* Pincode Check */}
+          <div className="mt-8">
+            <label className="block text-sm font-semibold text-gray-700">
+              Check Availability
+            </label>
+            <div className="flex flex-wrap gap-3 mt-3">
+              <input
+                type="text"
+                placeholder="Enter PinCode"
+                className="px-4 py-2.5 border border-gray-300 rounded-full w-1/3 min-w-[180px] focus:ring-2 focus:ring-blue-400 outline-none transition-all"
+                onChange={(e) => setPinCode(e.target.value)}
+              />
+              <button
+                onClick={checkPinCode}
+                className="px-6 py-2.5 bg-linear-to-r from-red-500 to-pink-600 text-white rounded-full shadow hover:opacity-90 transition-all"
+                style={{borderRadius:"1.3rem"}}
+              >
+                Check
+              </button>
+            </div>
+            <div className="mt-4">
+              {showMessage && result.isAvailable && (
+                <div className="text-green-600 font-medium">
+                  ✅ Yes, Available in {result.city} — Delivery in {result.deliveryTime}
+                </div>
+              )}
+              {showMessage && !result.isAvailable && (
+                <div className="text-red-600 font-medium">❌ Not Available in this area</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
-export default BookDetail
+
+export default BookDetail;

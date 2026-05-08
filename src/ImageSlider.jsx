@@ -3,33 +3,34 @@ import slide1 from './assets/slide1.svg'
 import slide2 from './assets/slide2.svg'
 import slide3 from './assets/slide3.svg'
 import slide4 from './assets/slide4.svg'
+
 function UncontrolledExample() {
     return (
-        <Carousel>
-            <Carousel.Item>
-                <img src={slide1} className='d-block w-100'></img>
-                <Carousel.Caption>
-                    <h3>First slide label</h3>
-                    <p>Nulla vitae elit libero, a pharetra augue mollis interdum.</p>
-                </Carousel.Caption>
-            </Carousel.Item>
-            <Carousel.Item>
-                <img src={slide2} className='d-block w-100'></img>
-                <Carousel.Caption>
-                    <h3>Second slide label</h3>
-                    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
-                </Carousel.Caption>
-            </Carousel.Item>
-            <Carousel.Item>
-                <img src={slide3} className='d-block w-100'></img>
-                <Carousel.Caption>
-                    <h3>Third slide label</h3>
-                    <p>
-                        Praesent commodo cursus magna, vel scelerisque nisl consectetur.
-                    </p>
-                </Carousel.Caption>
-            </Carousel.Item>
-        </Carousel>
+        <div className="rounded-lg overflow-hidden shadow">
+            <Carousel>
+                <Carousel.Item>
+                    <img src={slide1} className='d-block w-full h-64 object-cover' alt="slide1"></img>
+                    <Carousel.Caption>
+                        <h3 className="text-white text-xl font-semibold">Discover Bestsellers</h3>
+                        <p className="text-white">Find your next favorite book.</p>
+                    </Carousel.Caption>
+                </Carousel.Item>
+                <Carousel.Item>
+                    <img src={slide2} className='d-block w-full h-64 object-cover' alt="slide2"></img>
+                    <Carousel.Caption>
+                        <h3 className="text-white text-xl font-semibold">New Arrivals</h3>
+                        <p className="text-white">Fresh picks every week.</p>
+                    </Carousel.Caption>
+                </Carousel.Item>
+                <Carousel.Item>
+                    <img src={slide3} className='d-block w-full h-64 object-cover' alt="slide3"></img>
+                    <Carousel.Caption>
+                        <h3 className="text-white text-xl font-semibold">Exclusive Offers</h3>
+                        <p className="text-white">Save more with special discounts.</p>
+                    </Carousel.Caption>
+                </Carousel.Item>
+            </Carousel>
+        </div>
     );
 }
 
